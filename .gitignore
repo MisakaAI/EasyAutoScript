@@ -25,3 +25,12 @@ Icon
 Network Trash Folder
 Temporary Items
 .apdisk
+
+# Sensitive files
+V2ray/my.json
+.env
+.env.*
+*.pem
+*.key
+id_rsa
+id_ed25519
