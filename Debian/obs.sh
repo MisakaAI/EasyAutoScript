@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # OBS - Open Broadcaster Software
 # https://obsproject.com/wiki/install-instructions#linux

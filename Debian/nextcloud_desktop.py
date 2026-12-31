@@ -12,6 +12,62 @@ from pathlib import Path
 from PIL import Image
 
 # ============================================================
+# 下载
+# ============================================================
+
+import json
+import urllib.request
+
+REPO = "nextcloud-releases/desktop"
+API_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
+
+try:
+    req = urllib.request.Request(
+        API_URL,
+        headers={"User-Agent": "Python"}
+    )
+
+    with urllib.request.urlopen(req) as response:
+        release = json.loads(response.read().decode("utf-8"))
+
+    version = release["tag_name"]
+    print(f"最新版本: {version}")
+
+    # 查找 x86_64 AppImage
+    asset = next(
+        (
+            item for item in release["assets"]
+            if item["name"].endswith("-x86_64.AppImage")
+        ),
+        None
+    )
+
+    if asset is None:
+        raise RuntimeError("没有找到 x86_64 AppImage")
+
+    filename = asset["name"]
+    download_url = asset["browser_download_url"]
+
+    print(f"文件名称: {filename}")
+    print(f"下载地址: {download_url}")
+
+    # 下载文件
+    req = urllib.request.Request(
+        download_url,
+        headers={"User-Agent": "Python"}
+    )
+
+    with urllib.request.urlopen(req) as response:
+        with open(filename, "wb") as f:
+            while chunk := response.read(1024 * 1024):
+                f.write(chunk)
+
+    print(f"下载完成: {filename}")
+
+except Exception as e:
+    print(f"操作失败: {e}")
+
+# ============================================================
 # 配置
 # ============================================================
 HOME = Path.home()
@@ -47,6 +103,40 @@ def section(title: str) -> None:
     print("=" * 68)
     print(title)
     print("=" * 68)
+
+
+def escape_desktop_string(value: str) -> str:
+    """Escape a value using the Desktop Entry string rules."""
+    return (
+        value.replace("\\", "\\\\")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+        .replace("\t", "\\t")
+    )
+
+
+def quote_desktop_exec_arg(value: str) -> str:
+    """Encode one literal argument for a Desktop Entry Exec field."""
+    escaped = []
+    for char in value:
+        if char == "\\":
+            # Desktop Entry string parsing and Exec parsing each consume
+            # one level of backslash escaping.
+            escaped.append("\\\\\\\\")
+        elif char in {'"', "`", "$"}:
+            escaped.append("\\\\" + char)
+        elif char == "%":
+            # Prevent the path from being interpreted as an Exec field code.
+            escaped.append("%%")
+        elif char == "\n":
+            escaped.append("\\n")
+        elif char == "\r":
+            escaped.append("\\r")
+        elif char == "\t":
+            escaped.append("\\t")
+        else:
+            escaped.append(char)
+    return f'"{"".join(escaped)}"'
 
 
 # ============================================================
@@ -313,6 +403,8 @@ def create_desktop_file(version: str) -> None:
         comment_en = f"Nextcloud desktop client {version}"
         comment_zh = f"Nextcloud 桌面客户端 {version}"
         version_line = f"X-AppImage-Version={version}\n"
+    exec_path = quote_desktop_exec_arg(str(APPIMAGE))
+    try_exec_path = escape_desktop_string(str(APPIMAGE))
     content = f"""[Desktop Entry]
 Version=1.0
 Type=Application
@@ -322,8 +414,8 @@ GenericName=Desktop Sync Client
 GenericName[zh_CN]=桌面同步客户端
 Comment={comment_en}
 Comment[zh_CN]={comment_zh}
-Exec={APPIMAGE}
-TryExec={APPIMAGE}
+Exec={exec_path}
+TryExec={try_exec_path}
 Icon={ICON_NAME}
 Terminal=false
 Categories=Network;FileTransfer;
