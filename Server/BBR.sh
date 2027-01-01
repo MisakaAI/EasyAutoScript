@@ -11,17 +11,18 @@ if (( EUID != 0 )); then
 fi
 
 # 启用BBR
-echo "net.core.default_qdisc = fq" >> /etc/sysctl.conf
-echo "net.ipv4.tcp_congestion_control = bbr" >> /etc/sysctl.conf
-sysctl -p
+cat > /etc/sysctl.d/99-bbr.conf <<'EOF'
+net.core.default_qdisc = fq
+net.ipv4.tcp_congestion_control = bbr
+EOF
+sysctl -p /etc/sysctl.d/99-bbr.conf
 
 # 查看是否编译了tcp_bbr 模块
-lsmod | grep bbr
+lsmod | awk '/bbr/'
 
 # 查看是否启用成功
 sysctl net.ipv4.tcp_available_congestion_control
-# sysctl net.ipv4.tc
-# p_congestion_controlnet.ipv4.tcp_available_congestion_control = bbr cubic reno
+# net.ipv4.tcp_available_congestion_control = bbr cubic reno
 
 sysctl net.ipv4.tcp_congestion_control
 # net.ipv4.tcp_congestion_control = bbr

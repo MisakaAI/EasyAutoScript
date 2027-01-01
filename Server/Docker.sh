@@ -29,7 +29,6 @@ if [[ ! -r /etc/os-release ]]; then
     exit 1
 fi
 . /etc/os-release
-conflicts=(docker.io docker-compose docker-doc docker-buildx podman-docker containerd runc)
 case "${ID:-unknown}" in
     ubuntu)
         echo "当前系统是 Ubuntu"
@@ -61,20 +60,17 @@ arch=$(dpkg --print-architecture)
 echo "使用 Docker 仓库 $repo_uri（$suite，$arch）"
 
 # 仅卸载已安装的冲突包。移除 containerd 或 runc 可能影响其他容器服务。
+conflicts=(docker.io docker-compose docker-doc docker-buildx podman-docker containerd runc)
 if [[ "$distro" == ubuntu ]]; then
     conflicts+=(docker-compose-v2)
 fi
-packages=$(dpkg-query -W -f='${Package} ${db:Status-Status}\n' |
-    awk -v names="${conflicts[*]}" '
-        BEGIN {
-            n = split(names, list)
-            for (i = 1; i <= n; i++) wanted[list[i]] = 1
-        }
-        $1 in wanted && $2 == "installed" { print $1 }
-    ')
 installed=()
-if [[ -n "$packages" ]]; then
-    mapfile -t installed <<< "$packages"
+for package in "${conflicts[@]}"; do
+    if [[ $(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null) == installed ]]; then
+        installed+=("$package")
+    fi
+done
+if (( ${#installed[@]} )); then
     sudo apt-get remove "${installed[@]}"
 fi
 
