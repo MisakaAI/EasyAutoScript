@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 
-if [ "$UID" != "0" ]; then
-    echo "Error: This script must be run as root !"
-    exit 0
-fi
+set -euo pipefail
 
 apt install -y numlockx
 apt install -y libreoffice

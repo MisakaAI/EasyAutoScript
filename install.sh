@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
-# 检测是否是 ROOT 用户
-if [ "$EUID" -ne 0 ]; then
-    echo "Error: This script must be run as root!" >&2
+if (( EUID != 0 )); then
+    echo '请以 root 身份运行。' >&2
     exit 1
 fi
 

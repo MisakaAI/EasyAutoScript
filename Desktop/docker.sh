@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 
+set -Eeuo pipefail
+trap 'status=$?; printf "第 %s 行执行失败，退出码为 %s，已停止安装。\n" "$LINENO" "$status" >&2; exit "$status"' ERR
+
 # 安装 Docker Engine、Buildx 和 Compose，配置 Docker 守护进程代理。
 # 默认使用官方仓库，可将 official 改为 tuna，或运行 bash docker.sh tuna。
 DEFAULT_REPO="official"
 PROXY_URL="http://127.0.0.1:7890"
 NO_PROXY="localhost,127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
-
-# 命令或管道失败时立即退出，报告出错行并保留退出码。
-set -Eeuo pipefail
-trap 'status=$?; printf "第 %s 行执行失败，退出码为 %s，已停止安装。\n" "$LINENO" "$status" >&2; exit "$status"' ERR
 
 # 在修改系统之前检查仓库参数。
 if (( $# > 1 )); then

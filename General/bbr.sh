@@ -1,11 +1,13 @@
-#!/bin/bash
+#!/usr/bin/env bash
+
+set -euo pipefail
 
 # BBR是Google开源的TCP拥堵控制算法，于2016年9月开源。
 # Linux kernel 4.9+ 已支持 tcp_bbr
 
-if [ "$UID" != "0" ]; then
-    echo "Error: This script must be run as root !"
-    exit 0
+if (( EUID != 0 )); then
+    echo '请以 root 身份运行。' >&2
+    exit 1
 fi
 
 # 启用BBR

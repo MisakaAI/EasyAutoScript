@@ -1,9 +1,6 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-if [ "$UID" != "0" ]; then
-    echo "Error: This script must be run as root !"
-    exit 0
-fi
+set -euo pipefail
 
 cd /usr/share/fonts
 mkfontscale

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
 # 以 root 身份运行，默认使用清华大学 TUNA 镜像站。
 # 用法：bash mirror.sh [tuna|aliyun|huawei|ustc|sdu]
-set -eu
-
 . /etc/os-release
 mint_repo=linuxmint
 case "${1-tuna}" in
