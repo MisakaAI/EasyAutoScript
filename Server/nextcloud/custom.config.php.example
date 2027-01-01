@@ -1,0 +1,36 @@
+<?php
+// 全新安装后使用：先替换示例域名和端口，核对管理网段、代理及 Redis 套接字。
+$CONFIG = [
+    'trusted_domains' => ['cloud.example.com:39624'],
+    'overwrite.cli.url' => 'https://cloud.example.com:39624/',
+    'allowed_admin_ranges' => ['192.168.0.0/16'],
+    'proxy' => '127.0.0.1:7890',
+    'defaultapp' => 'files',
+    'loglevel' => 2, // Warning
+    'serverid' => 0, // 仅用于全新安装，设置后不要修改。
+
+    'memcache.local' => '\OC\Memcache\APCu',
+    'memcache.locking' => '\OC\Memcache\Redis',
+    'redis' => [
+        'host' => '/run/redis/redis-server.sock',
+        'port' => 0,
+        'timeout' => 0.0,
+    ],
+    'default_phone_region' => 'CN',
+    'maintenance_window_start' => 1, // UTC 01:00–05:00
+
+    // 发件地址、域名、SMTP 主机、用户名及密码在管理页面另填。
+    'mail_smtpmode' => 'smtp',
+    'mail_sendmailmode' => 'smtp',
+    'mail_smtpsecure' => 'ssl',
+    'mail_smtpport' => '465',
+    'mail_smtptimeout' => 30,
+    'mail_smtpauth' => true,
+    'mail_smtpstreamoptions' => [
+        'ssl' => [
+            'allow_self_signed' => false,
+            'verify_peer' => true,
+            'verify_peer_name' => true,
+        ],
+    ],
+];

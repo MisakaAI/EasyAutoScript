@@ -2,7 +2,10 @@
 
 set -euo pipefail
 
-# 先安装 Nginx、Redis、PHP 和数据库。仅首次解压，不用此脚本升级。
+# 先安装 Nginx、Redis、PHP-FPM（含 php-pgsql）和 PostgreSQL。
+# 配置与重装注意事项见 nextcloud/README.md。
+# 仅首次解压，不用此脚本升级。
+cd "$(dirname -- "${BASH_SOURCE[0]}")/nextcloud"
 sudo apt install curl unzip imagemagick librsvg2-bin libmagickcore-dev libmagickwand-dev cron
 if [[ ! -e /var/www/nextcloud && ! -L /var/www/nextcloud ]]; then
     sudo mkdir -p /var/www
@@ -14,54 +17,40 @@ if [[ ! -e /var/www/nextcloud && ! -L /var/www/nextcloud ]]; then
     sudo mv -Tn "$tmp_dir/nextcloud" /var/www/nextcloud
 fi
 
-# occ 和 cron.php 也需要 APCu。使用系统默认 PHP CLI 版本。
+# CLI 与 FPM 使用相同 PHP 版本。
+# occ 和 cron.php 也需要 APCu。
+# 这些设置影响同版本的其他 PHP 应用；保留已有同名文件。
 version=$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')
-ini=/etc/php/$version/cli/conf.d/99-nextcloud.ini
-if [[ ! -e $ini ]] && ! grep -Eiq '^[[:blank:]]*apc\.enable_cli[[:blank:]]*=' \
-    /etc/php/"$version"/cli/{php.ini,conf.d/*.ini}; then
-    echo 'apc.enable_cli=1' | sudo tee "$ini" >/dev/null
-fi
+sudo cp --update=none 99-cache.ini 99-nextcloud.ini "/etc/php/$version/fpm/conf.d/"
+sudo cp --update=none 99-cache.ini "/etc/php/$version/cli/conf.d/"
 
-# /etc/nginx/conf.d/nextcloud.conf：按官方示例调整域名、根目录及 FPM 套接字。
+# 以下步骤按需手动执行，配置文件路径相对于 Server/nextcloud/。
+# Redis.sh 配置套接字后，授权 www-data。仅需继承环境变量时才在
+# /etc/php/8.4/fpm/pool.d/www.conf 的 [www] 中设置 clear_env = no。
+# sudo usermod -aG redis www-data
+# sudo php-fpm8.4 -t && sudo systemctl restart php8.4-fpm
+
 # https://docs.nextcloud.com/server/latest/admin_manual/installation/nginx.html
-# 大文件上传需同时调整 Nginx 的 client_max_body_size 和 fastcgi_read_timeout。
-# /etc/php/8.4/fpm/conf.d/99-nextcloud.ini 示例（按内存和上传需求调整）：
-# memory_limit = 4G
-# max_input_time = 3600
-# max_execution_time = 3600
-# upload_max_filesize = 16G
-# post_max_size = 16G
-# output_buffering = 0
-# redis.session.locking_enabled = 1
-# redis.session.lock_retries = -1
-# redis.session.lock_wait_time = 10000
-# apc.shm_size = 512M
-# opcache.enable = 1
-# opcache.memory_consumption = 256
-# opcache.interned_strings_buffer = 32
-# opcache.revalidate_freq = 60
-# 如需 CLI OPcache，在 cli/conf.d/ 中设置 opcache.enable_cli = 1。
-# 仅当需要继承服务环境变量时，在 fpm/pool.d/www.conf 中设置 clear_env = no。
-# sudo systemctl restart php8.4-fpm
+# 在仓库外替换 example.com，核对证书、端口和根目录。
+# 确认已定义 upstream php-fpm（见 README.md），大文件上传按需调整 fastcgi_read_timeout。
+# work=$(mktemp -d)
+# cp nextcloud.conf "$work/"
+# vim "$work/nextcloud.conf"
+# sudo cp --update=none "$work/nextcloud.conf" /etc/nginx/conf.d/
+# 首次安装时限制公网访问，避免他人抢先创建管理员账户；完成初始化后再开放。
+# sudo nginx -t && sudo systemctl reload nginx
 
 # PostgreSQL 示例：sudo -u postgres psql
 # CREATE ROLE nextcloud LOGIN;
 # \password nextcloud
 # CREATE DATABASE nextcloud OWNER nextcloud;
 
-# 使用 Redis 套接字前，按 Server/Redis.sh 末尾示例授权 PHP-FPM。
-# 完成网页安装后合并到 /var/www/nextcloud/config/config.php 的 $CONFIG：
-# 'memcache.local' => '\OC\Memcache\APCu',
-# 'memcache.locking' => '\OC\Memcache\Redis',
-# 'redis' => [
-#     'host' => '/run/redis/redis-server.sock',
-#     'port' => 0,
-#     'timeout' => 0.0,
-# ],
-# 'proxy' => '127.0.0.1:7890', // 仅在已配置本地代理时使用
-# 'default_phone_region' => 'CN',
-# 'maintenance_window_start' => 1, // UTC 01:00–05:00
-# 'allowed_admin_ranges' => ['192.168.1.0/24'], // 确认管理地址后再启用
+# 仅限新实例：完成网页安装后，另存模板并核对域名、管理网段、代理和 Redis。
+# 模板使用整数 serverid = 0、loglevel = 2；不要更改已有实例的 serverid。
+# cp custom.config.php.example "$work/custom.config.php"
+# vim "$work/custom.config.php"
+# php -l "$work/custom.config.php" && sudo install -o www-data -g www-data -m 0640 "$work/custom.config.php" /var/www/nextcloud/config/custom.config.php
+# 在管理页面补填 SMTP 发件地址、主机和凭据，测试邮件发送。
 
 # 后台任务选择 Cron，sudo crontab -u www-data -e：
 # */5 * * * * /usr/bin/php -f /var/www/nextcloud/cron.php
