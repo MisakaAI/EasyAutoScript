@@ -2,64 +2,26 @@
 
 set -euo pipefail
 
-apt install -y numlockx
-apt install -y libreoffice
-apt install -y vlc
-apt install -y gimp
-apt install -y inkscape
-apt install -y krita
-apt install -y ffmpeg
+# 用于控制 X11 下的数字键盘锁定状态
+sudo apt install -y numlockx
 
-# fonts
-apt install -y fonts-cascadia-code
-# apt install -y fonts-noto
-# apt install -y fonts-inconsolata
-# apt install -y fonts-fantasque-sans
+# 办公软件
+sudo apt install -y libreoffice
 
-# nfs
-apt install -y nfs-common
+# 视频播放
+sudo apt install -y vlc
 
-# mount.nfs 192.168.1.*:/* /mnt
-# /etc/fstab
-# 192.168.1.*:/*  /mnt nfs  defaults  0  0
+# 图像编辑
+sudo apt install -y gimp
 
-# Keepass2
-apt install -y keepass2 xdotool
-keepass2='/usr/lib/keepass2'
+# 矢量绘图
+sudo apt install -y inkscape
 
-# Languages
-# https://github.com/wha4up/Keepass_Chinese_Simplified_Opt
-mkdir $keepass2/Languages
-wget https://github.com/wha4up/Keepass_Chinese_Simplified_Opt/releases/download/v2.61-rev2/Chinese_Simplified.lngx
-cp Chinese_Simplified.lngx $keepass2/Languages
-echo -e "<KeePass2 Auto-Type>"
-echo -e "mono $keepass2/KeePass.exe --auto-type\n"
+# 数字绘画
+sudo apt install -y krita
 
-# Google Chrome
-# https://www.google.cn/chrome/
+# 音视频转码和处理
+sudo apt install -y ffmpeg
 
-# WPS Office
-# https://www.wps.cn/product/wpslinux
-
-# Steam
-# https://store.steampowered.com/about/
-
-# Visual Studio Code
-# https://code.visualstudio.com/Download
-
-# Tencent
-# https://im.qq.com/linuxqq/index.shtml
-# https://linux.weixin.qq.com/
-# https://y.qq.com/download/download.html
-
-# VirtualBox
-# https://www.virtualbox.org/wiki/Downloads
-
-# usermod -aG vboxusers $USER
-
-# modprobe -r kvm_intel
-# modprobe -r kvm
-# echo "
-# # KVM
-# blacklist kvm
-# blacklist kvm_intel" >> /etc/modprobe.d/blacklist.conf
+# 远程桌面
+sudo apt install -y remmina

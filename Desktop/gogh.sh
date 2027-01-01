@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 
-# Gogh - Terminal Themes
+set -euo pipefail
+
+# 在目标用户的桌面终端中运行，主题会写入该用户的终端配置。
 # https://github.com/Gogh-Co/Gogh
 
-# 预安装
-sudo apt-get install dconf-cli uuid-runtime
+sudo apt-get install dconf-cli uuid-runtime wget
 
-# 安装
-# bash -c "$(wget -qO- https://gogh.website/gogh)"
+# 单独下载官方脚本，避免下载失败时仍执行不完整的内容。
+gogh=$(wget -O- https://gogh.website/gogh)
 
-# 安装特定主题
-bash -c "$(wget -qO- https://gogh.website/gogh)" -- "Kanagawa Wave"
+# 如需交互选择主题，用下一行替换末行。
+# bash -c "$gogh"
+bash -c "$gogh" -- "Kanagawa Wave"
