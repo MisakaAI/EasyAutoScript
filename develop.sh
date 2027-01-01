@@ -6,9 +6,8 @@ set -euo pipefail
 apt install -y build-essential cmake
 
 # Python3
-apt install -y python3 python3-dev python3-pip python3-venv
+apt install -y python3 python3-dev
 update-alternatives --install /usr/bin/python python /usr/bin/python3 1
-python3 -m pip config set global.index-url https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
 
 # Network Download
 apt install -y wget curl
