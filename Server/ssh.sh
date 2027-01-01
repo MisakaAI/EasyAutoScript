@@ -2,6 +2,13 @@
 
 set -euo pipefail
 
+# 客户端生成密钥并部署公钥（以普通用户执行）：
+# mkdir -p ~/.ssh && chmod 700 ~/.ssh
+# ssh-keygen -t ecdsa -b 521 -a 64 -f ~/.ssh/id_ecdsa_p521 -C "your_email@example.com"
+# ssh-keygen -lf ~/.ssh/id_ecdsa_p521.pub
+# ssh-copy-id -i ~/.ssh/id_ecdsa_p521.pub user@example.com
+# ssh -i ~/.ssh/id_ecdsa_p521 user@example.com
+
 # Debian 13：先确认普通用户可以登录，测试新连接前不要关闭当前会话。
 # --disable-password 仅允许公钥登录，重跑时省略此参数不会恢复密码登录。
 if (( $# > 1 )) || [[ -n ${1:-} && ${1:-} != --disable-password ]]; then

@@ -3,7 +3,9 @@
 # 以普通用户运行 bash General/proxy.sh，仅写入 /usr/local/bin 时使用 sudo。
 set -e
 
-sudo install -m 644 /dev/stdin /usr/local/bin/proxy.sh <<'EOF'
+# 已有代理配置时只补齐别名，不覆盖文件。
+if [[ ! -e /usr/local/bin/proxy.sh && ! -L /usr/local/bin/proxy.sh ]]; then
+    sudo install -m 644 /dev/stdin /usr/local/bin/proxy.sh <<'EOF'
 export ALL_PROXY="http://127.0.0.1:7890"
 export HTTP_PROXY="$ALL_PROXY"
 export HTTPS_PROXY="$ALL_PROXY"
@@ -14,10 +16,10 @@ export http_proxy="$HTTP_PROXY"
 export https_proxy="$HTTPS_PROXY"
 export no_proxy="$NO_PROXY"
 EOF
+fi
 
 alias_line="alias proxy='source /usr/local/bin/proxy.sh'"
-touch ~/.zshrc
-if ! grep -Fxq "$alias_line" ~/.zshrc; then
+if [[ ! -f ~/.zshrc ]] || ! grep -Eq '^[[:space:]]*alias[[:space:]]+proxy=' ~/.zshrc; then
     printf '\n%s\n' "$alias_line" >> ~/.zshrc
 fi
 

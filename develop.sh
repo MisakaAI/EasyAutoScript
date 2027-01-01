@@ -17,10 +17,3 @@ apt install -y vim exuberant-ctags
 
 # Git
 apt install -y git
-
-# Other
-apt install -y htop
-apt install -y tmux # screen
-apt install -y fastfetch
-
-# apt install nmap wakeonlan samba unzip

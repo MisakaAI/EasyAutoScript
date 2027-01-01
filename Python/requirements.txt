@@ -5,6 +5,10 @@ scipy
 matplotlib
 requests
 websockets
+beautifulsoup4
+PyJWT
+cryptography
+openai
 Pillow
 tqdm
 PySide6

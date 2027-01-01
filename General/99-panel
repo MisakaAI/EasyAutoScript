@@ -1,0 +1,92 @@
+#!/bin/bash
+
+export LC_ALL=C
+RED=$'\033[31m'
+GREEN=$'\033[32m'
+YELLOW=$'\033[33m'
+BLUE=$'\033[36m'
+RESET=$'\033[0m'
+
+line() {
+    echo "${BLUE}--------------------------------------------------${RESET}"
+}
+
+# 仅向 ip-api.com 查询公网单播地址，超时或查询失败时省略归属地。
+location() {
+    python3 - "$1" "$2" <<'PY'
+import ipaddress, json, subprocess, sys
+
+try:
+    ip = ipaddress.ip_address(sys.argv[1])
+    if not ip.is_global or ip.is_multicast:
+        sys.exit()
+    url = f'http://ip-api.com/json/{ip}?lang=zh-CN'
+    data = json.loads(subprocess.check_output(['curl', '-fs', '--max-time', '2', url]))
+    if data.get('status') != 'success':
+        sys.exit()
+    place = ' '.join(data.get(k, '') for k in ('country', 'regionName', 'city'))
+    isp = data.get('isp', '')
+    if place.isprintable() and isp.isprintable():
+        print(f'{sys.argv[2]}归属地：{place}')
+        if not sys.argv[2]:
+            print(f'运营商：{isp}')
+except (ValueError, OSError, subprocess.CalledProcessError, AttributeError, TypeError):
+    pass
+PY
+}
+
+# PAM 生成 MOTD 时可能还没有当前会话记录，不能用 who 的第一条记录代替。
+login_user=$(logname 2>/dev/null)
+if [[ -n $login_user ]]; then
+    full_name=$(getent passwd "$login_user" | cut -d: -f5 | cut -d, -f1)
+    printf '%s%s，' "$GREEN" "${full_name:-$login_user}"
+fi
+
+echo "${GREEN}欢迎登录${RESET} ${RED}<$(hostname)>${RESET} ${GREEN}服务器！${RESET}"
+echo "系统内核：${YELLOW}$(uname -sr)${RESET}"
+echo "运行时间：${YELLOW}$(uptime -p)${RESET}"
+cpu=$(top -bn1 | awk '/Cpu\(s\)/ {print 100 - $8 "%"}')
+mem=$(free -h | awk '/Mem:/ {print $3 "/" $2}')
+echo "CPU使用率：${YELLOW}$cpu${RESET}"
+echo "内存使用：${YELLOW}$mem${RESET}"
+line
+
+ip=${SSH_CONNECTION%% *}
+if [[ -z $ip ]]; then
+    ip=$(who -m | awk '$NF ~ /^\(.*\)$/ {print substr($NF, 2, length($NF)-2)}')
+fi
+if [[ -n $ip ]]; then
+    echo "${GREEN}登录信息${RESET}"
+    echo "登录IP：${YELLOW}$ip${RESET}"
+    location "$ip" ''
+    line
+fi
+
+if [[ -n $login_user ]]; then
+    read -r last_time last_ip < <(lslogins --noheadings --time-format iso -o LAST-LOGIN,LAST-HOSTNAME -l "$login_user")
+    if [[ -n $last_time ]]; then
+        echo "${GREEN}上次登录：${RESET}"
+        echo "上次登录时间：${YELLOW}$last_time${RESET}"
+        if [[ -n $last_ip ]]; then
+            echo "上次登录IP：${YELLOW}$last_ip${RESET}"
+            location "$last_ip" 上次登录
+        fi
+        line
+    fi
+fi
+
+echo "${GREEN}系统服务状态：${RESET}"
+# Disable: fail2ban
+for s in nginx php8.4-fpm postgresql@18-main redis-server apcupsd cloudflared mihomo; do
+    SYSTEMD_COLORS=1 systemctl status "$s" --no-pager 2>/dev/null |
+        awk -v name="$s" '/Active:/ {
+            sub(/^[ \t]*Active:[ \t]*/, "")
+            sub(/ since.*/, "")
+            printf "%-20s %s\n", name ":", $0
+        }'
+done
+if command -v docker >/dev/null; then
+    echo "${GREEN}Docker服务状态：${RESET}"
+    docker ps -a --format "table {{.Names}}\t{{.Status}}" 2>/dev/null | tail -n +2
+fi
+line

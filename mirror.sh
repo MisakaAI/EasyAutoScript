@@ -4,6 +4,10 @@ set -euo pipefail
 
 # 以 root 身份运行，默认使用清华大学 TUNA 镜像站。
 # 用法：bash mirror.sh [tuna|aliyun|huawei|ustc|sdu]
+
+# 现代 APT 内置 HTTPS 支持。若缺少根证书，换源前先用原有源安装：
+# apt install -y ca-certificates
+
 . /etc/os-release
 mint_repo=linuxmint
 case "${1-tuna}" in

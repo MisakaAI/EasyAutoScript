@@ -26,9 +26,9 @@ fi
 # 南京大学镜像站（备用）
 # export UV_PYTHON_INSTALL_MIRROR="https://mirror.nju.edu.cn/github-release/astral-sh/python-build-standalone/"
 
-# 配置 uv 的默认 PyPI 镜像（中科大）
+# 仅在没有用户配置时写入中科大镜像。
 mkdir -p ~/.config/uv
-if ! grep -qF 'https://mirrors.ustc.edu.cn/pypi/simple' ~/.config/uv/uv.toml 2>/dev/null; then
+if [[ ! -e ~/.config/uv/uv.toml && ! -L ~/.config/uv/uv.toml ]]; then
     cat > ~/.config/uv/uv.toml <<'EOF'
 [[index]]
 name = "pypi"
@@ -42,3 +42,8 @@ artifact-base-url = "https://mirrors.ustc.edu.cn/pypi/packages"
 proxy-for = "pypi"
 EOF
 fi
+
+# 如需改用清华大学 TUNA，手动替换上面的索引配置：
+# [[index]]
+# url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple/"
+# default = true

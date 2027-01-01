@@ -5,8 +5,10 @@ set -euo pipefail
 # 安装 pip
 apt install -y python3-pip
 
-# 默认使用清华大学 TUNA 镜像站
-pip config --global set global.index-url https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
+# 未设置系统默认索引时使用清华大学 TUNA 镜像站。
+if ! python3 -m pip config --global get global.index-url >/dev/null 2>&1; then
+    python3 -m pip config --global set global.index-url https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
+fi
 
 # 使用 APT 安装常用依赖
 
@@ -16,9 +18,12 @@ apt install -y python3-pandas            # pandas：用于清洗、处理和分�
 apt install -y python3-scipy             # SciPy：提供数值积分、优化和信号处理等科学计算工具。
 apt install -y python3-matplotlib        # Matplotlib：用于绘制图表和可视化数据。
 
-# HTTP
+# HTTP、网页解析和 API
 apt install -y python3-requests          # Requests：用于发送 HTTP 请求。
 apt install -y python3-websockets        # websockets：用于编写 WebSocket 客户端和服务器。
+apt install -y python3-bs4               # Beautiful Soup：解析 HTML。
+apt install -y python3-jwt python3-cryptography
+apt install -y python3-openai            # OpenAI Python SDK。
 
 # 图像
 apt install -y python3-pil               # Pillow：用于读取、编辑和保存图像。
