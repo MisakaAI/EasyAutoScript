@@ -7,15 +7,12 @@ if (( EUID != 0 )); then
     exit 1
 fi
 
-# 将硬件时间设置为 localtime
-# --adjust-system-clock 修改本地RTC模式时，需要调整系统时钟
+# 与按本地时间保存硬件时钟（RTC）的系统双启动时使用。
+# 按本地时间解释 RTC，并据此调整系统时钟；切换前请确认 RTC 的实际时间。
 timedatectl set-local-rtc 1 --adjust-system-clock
 
-# 硬件时间设置成 UTC
+# 如需恢复 UTC 模式，可单独执行以下命令：
 # timedatectl set-local-rtc 0
 
-# 网络时间同步[布尔值]
+# 关闭网络自动校时，恢复时将 false 改为 true。
 timedatectl set-ntp false
-
-# 将系统时钟设置到硬件时钟
-hwclock --systohc

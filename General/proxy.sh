@@ -1,21 +1,24 @@
 #!/bin/bash
 
-# localhost
+# 以普通用户运行 bash General/proxy.sh，仅写入 /usr/local/bin 时使用 sudo。
+set -e
+
+sudo install -m 644 /dev/stdin /usr/local/bin/proxy.sh <<'EOF'
 export ALL_PROXY="http://127.0.0.1:7890"
-export http_proxy="http://127.0.0.1:7890"
-export https_proxy="http://127.0.0.1:7890"
+export HTTP_PROXY="$ALL_PROXY"
+export HTTPS_PROXY="$ALL_PROXY"
+export NO_PROXY="localhost,127.0.0.1,::1,.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10"
 
-git config --global http.proxy 'http://127.0.0.1:7890'
-git config --global https.proxy 'http://127.0.0.1:7890'
+export all_proxy="$ALL_PROXY"
+export http_proxy="$HTTP_PROXY"
+export https_proxy="$HTTPS_PROXY"
+export no_proxy="$NO_PROXY"
+EOF
 
-# LAN
-export ALL_PROXY="socks5://192.168.0.10:7890"
-export http_proxy="socks5://192.168.0.10:7890"
-export https_proxy="socks5://192.168.0.10:7890"
+alias_line="alias proxy='source /usr/local/bin/proxy.sh'"
+touch ~/.zshrc
+if ! grep -Fxq "$alias_line" ~/.zshrc; then
+    printf '\n%s\n' "$alias_line" >> ~/.zshrc
+fi
 
-git config --global http.proxy 'socks5://192.168.0.10:7890'
-git config --global https.proxy 'socks5://192.168.0.10:7890'
-
-## unset proxy in git repository
-# git config --global --unset http.proxy
-# git config --global --unset https.proxy
+echo '重新打开 Zsh 或执行 source ~/.zshrc 后，输入 proxy 启用代理。'
